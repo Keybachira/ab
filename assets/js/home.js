@@ -1,233 +1,9 @@
-<!doctype html>
-<html lang="pt" data-theme="dark">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ab-armazem</title>
-<meta name="description" content="Cofre central dos meus projectos.">
-<meta name="theme-color" content="#1E1E1E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-<script>
-/* Aplica o tema antes de pintar, para não haver flash. */
-try {
-  var t = localStorage.getItem('ab-theme');
-  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-} catch (e) {}
-</script>
-<style>
-:root{
-  --bg:#1E1E1E; --surface:#262626; --line:#3A3A38; --muted:#9A978F; --fg:#ECE9E2;
-  --accent:#D4FF3F; --ink:#1E1E1E; --amber:#E0A84B; --grain:0.35;
-  --sans:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-}
-[data-theme="light"]{
-  --bg:#F1EFE9; --surface:#E8E5DD; --line:#CFCAC0; --muted:#5F5B54; --fg:#1E1E1E;
-  --accent:#44580A; --ink:#F1EFE9; --amber:#9A6A12; --grain:0.2;
-}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
-body{color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
-button{font-family:inherit;color:inherit}
-a{color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-
-.lab{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.tag{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px;border-radius:999px;background:var(--surface);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.sdot{width:7px;height:7px;border-radius:999px;display:inline-block;flex:none}
-.box{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px;cursor:pointer;transition:background .12s linear}
-.box:hover{background:var(--line)}
-
-/* ---------- Palco: a página nunca faz scroll ---------- */
-.stage{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden;--px:0;--py:0}
-
-/* HUD minúsculo */
-.hud{position:absolute;top:6px;left:24px;z-index:30;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-.hud .pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:4px;background:color-mix(in srgb,var(--surface) 80%,transparent);font-family:var(--mono);font-size:10.5px;letter-spacing:.04em}
-.hud .k{color:var(--muted)}
-.hud b{font-weight:500;color:var(--fg)}
-
-/* Cabeçalho */
-.top{position:absolute;top:20px;left:24px;right:24px;z-index:30;height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
-.logo{display:inline-flex;gap:3px;text-decoration:none;justify-self:start}
-.logo span{width:28px;height:28px;border:1.5px solid var(--fg);border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;background:color-mix(in srgb,var(--bg) 70%,transparent)}
-.top-mid{display:flex;align-items:center;gap:6px;justify-self:center}
-.nav{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--surface) 85%,transparent)}
-.nav a{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:6px;color:var(--fg);font-size:15px;font-weight:500;text-decoration:none;transition:background .12s linear}
-.nav a:hover,.nav a[aria-current="page"]{background:var(--line)}
-.top-mid .box{height:42px;border-radius:8px;font-family:var(--mono)}
-.top-end{display:flex;align-items:center;gap:6px;justify-self:end}
-.top-end .box{height:40px;min-width:40px;padding:0;border-radius:8px}
-.theme{display:flex;padding:3px;gap:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.theme button{width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.theme button[aria-pressed="true"]{background:var(--line);color:var(--fg)}
-
-/* ---------- Anel: plataformas à esquerda, azulejos à direita ---------- */
-.item{position:absolute;left:0;top:0;margin:0;padding:0;border:0;background:none;cursor:pointer;will-change:transform,opacity,filter}
-.plate{width:var(--iw);height:var(--ih)}
-.tile{width:var(--tw);height:var(--tw)}
-
-.art{position:absolute;inset:0;display:block;overflow:hidden;-webkit-clip-path:url(#pillow);clip-path:url(#pillow);
-  transform:perspective(1200px) rotateY(calc(var(--px) * 4deg)) rotateX(calc(var(--py) * -3deg));transition:transform .3s ease-out,filter .2s linear}
-.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.art::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 120% at 50% 50%,transparent 58%,rgba(0,0,0,.38)),linear-gradient(180deg,rgba(255,255,255,.07),transparent 30%)}
-.hatch{position:absolute;inset:0;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 1px,transparent 1px 14px)}
-.gl{position:absolute;left:6%;bottom:5%;font-size:calc(var(--iw) * .17);line-height:1;font-weight:600;letter-spacing:-.05em;color:rgba(255,255,255,.88);mix-blend-mode:overlay}
-.item:hover .art{filter:brightness(1.08)}
-
-.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;
-  border-radius:calc(var(--tw) * .06);border:calc(var(--tw) * .03) solid transparent;
-  background:linear-gradient(160deg,#151515,#050505) padding-box,conic-gradient(from 200deg,#d8d8d8,#6d6d6d,#f2f2f2,#8aa0a8,#e9e9e9,#5b5b5b,#d8d8d8) border-box;
-  box-shadow:4px 5px 0 #0b0b0b,8px 10px 0 #181818,0 34px 50px rgba(0,0,0,.45);
-  transition:filter .2s linear}
-.face::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.14),transparent 38%,transparent 70%,rgba(255,255,255,.06))}
-.face img{width:62%;height:62%;object-fit:contain}
-.mg{font-size:calc(var(--tw) * .34);line-height:1;font-weight:600;letter-spacing:-.05em;background:linear-gradient(135deg,hsl(var(--h1) 95% 72%),hsl(var(--h2) 95% 58%));-webkit-background-clip:text;background-clip:text;color:transparent}
-.item:hover .face{filter:brightness(1.15)}
-
-/* ---------- Centro: número, nome, tags, botão ---------- */
-.center{position:absolute;left:0;top:0;width:0;height:0;z-index:8}
-.ci{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;width:max-content;max-width:min(26vw,360px)}
-.ci .lab{font-size:11px}
-.title{margin:0;font-size:clamp(28px,1.9vw,44px);line-height:1.05;letter-spacing:-.035em;font-weight:600;overflow-wrap:anywhere}
-.ctags{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
-.meta{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--muted);flex-wrap:wrap;justify-content:center}
-.view{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:6px;background:var(--surface);font-size:14px;font-weight:500;text-decoration:none;transition:background .12s linear,transform .12s linear}
-.view:hover{background:var(--line);transform:translateY(-1px)}
-.in{animation:swapIn .5s cubic-bezier(.2,.8,.2,1) both}
-.out{animation:swapOut .25s ease-in both;pointer-events:none}
-@keyframes swapIn{from{opacity:0;transform:translate(-50%,-50%) translateY(18px);filter:blur(6px)}to{opacity:1;transform:translate(-50%,-50%);filter:none}}
-@keyframes swapOut{to{opacity:0;transform:translate(-50%,-50%) translateY(-18px);filter:blur(6px)}}
-
-/* ---------- Presença: cursores e toast ---------- */
-.cursors{position:absolute;inset:0;z-index:40;pointer-events:none}
-.cur{position:absolute;left:0;top:0;will-change:transform;opacity:0;transition:opacity .2s linear}
-.cur.on{opacity:1}
-.cur svg{display:block}
-.cur span{position:absolute;left:16px;top:20px;white-space:nowrap;height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:3px;font-family:var(--mono);font-size:11px;color:#1b1b1b}
-.toast{position:absolute;left:24px;bottom:24px;z-index:35;width:320px;max-width:calc(100vw - 48px);padding:12px 16px;display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;background:var(--surface);animation:swapUp .3s cubic-bezier(.2,.8,.2,1) both}
-.toast[hidden]{display:none}
-.toast.bye{animation:fadeOut .25s linear both}
-.toast .sdot{margin-top:6px;background:var(--muted)}
-.toast .t{display:flex;flex-direction:column;gap:2px}
-.toast b{font-size:14px;font-weight:600}
-.toast i{font-style:normal;font-family:var(--mono);font-size:13px;color:var(--muted)}
-@keyframes swapUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes fadeOut{to{opacity:0}}
-
-.hint{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:20;font-size:11px;white-space:nowrap;transition:opacity .6s linear;pointer-events:none}
-.hint.gone{opacity:0}
-
-/* Online agora: linha no centro e barra por projecto */
-.live{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--accent)}
-.live:empty{display:none}
-.live.zero{color:var(--muted)}
-.livebar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;max-width:min(620px,86vw)}
-.livebar[hidden]{display:none}
-.lb{display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 10px;border:0;border-radius:999px;background:var(--surface);font-family:var(--mono);font-size:11px;letter-spacing:.04em;cursor:pointer;transition:background .12s linear}
-.lb b{font-weight:500;color:var(--accent)}
-.lb:hover{background:var(--line)}
-kbd{font-family:var(--mono);font-size:11px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--fg)}
-
-/* ---------- Paleta ⌘K ---------- */
-.pal{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:14vh 16px 16px;background:rgba(0,0,0,.55)}
-.pal[hidden]{display:none}
-.panel{width:min(640px,100%);border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;animation:pop .18s cubic-bezier(.2,1.2,.4,1) both}
-.panel input{width:100%;height:56px;padding:0 20px;border:0;border-bottom:1px solid var(--line);outline:0;background:transparent;color:var(--fg);font-family:var(--sans);font-size:17px}
-.panel input::placeholder{color:var(--muted);opacity:1}
-.panel ul{list-style:none;margin:0;padding:8px;max-height:min(50vh,420px);overflow-y:auto}
-.panel .grp{padding:12px 12px 6px}
-.panel li[role="option"]{height:44px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-radius:8px;font-size:16px;cursor:pointer}
-.panel li[aria-selected="true"]{background:var(--line)}
-.panel .pf{display:flex;gap:20px;padding:12px 20px;border-top:1px solid var(--line)}
-@keyframes pop{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
-
-/* ---------- Grão ---------- */
-.grain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:overlay;opacity:var(--grain);z-index:400}
-
-@media (max-width:900px){
-  .hud{left:16px;right:16px}
-  .hud .pill:nth-child(n+4){display:none}
-  .top{top:34px;left:16px;right:16px;grid-template-columns:auto 1fr auto}
-  .top-mid .nav{display:none}
-  .top-mid{justify-self:end}
-  .top-end .box[aria-label="Notificações"]{display:none}
-  .ci{max-width:84vw}
-  .hint{display:none}
-}
-@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
-</style>
-</head>
-<body>
-
-<svg width="0" height="0" aria-hidden="true" style="position:absolute">
-  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
-  <!-- Forma "almofada": cantos arredondados e arestas ligeiramente curvas, como as capas do site de referência -->
-  <clipPath id="pillow" clipPathUnits="objectBoundingBox">
-    <path d="M0.045,0.03 Q0.5,-0.02 0.955,0.03 Q0.985,0.04 0.99,0.07 Q1.01,0.5 0.99,0.93 Q0.985,0.96 0.955,0.97 Q0.5,1.02 0.045,0.97 Q0.015,0.96 0.01,0.93 Q-0.01,0.5 0.01,0.07 Q0.015,0.04 0.045,0.03 Z"/>
-  </clipPath>
-</svg>
-
-<div class="stage" id="stage">
-
-  <div class="hud" aria-label="Estado do sistema">
-    <span class="pill"><span class="k">UT::</span><b id="clock">--:--WAT</b></span>
-    <span class="pill"><span class="k">FPS::</span><b id="fps">--</b></span>
-    <span class="pill" title="Visitantes online agora em todos os projectos"><span class="k">ONLINE::</span><b id="online">1</b></span>
-    <span class="pill"><span class="k">LCP::</span><b id="lcp">--</b></span>
-    <span class="pill"><span class="k">PRESENÇA::</span><b id="presence">LOCAL</b></span>
-    <span class="pill"><span class="k">API::</span><b id="apimode">MOCK</b></span>
-  </div>
-
-  <header class="top">
-    <a class="logo" href="index.html" aria-label="ab-armazem, início"><span>A</span><span>B</span></a>
-    <div class="top-mid">
-      <nav class="nav" aria-label="Principal">
-        <a href="index.html" aria-current="page">Projectos</a>
-        <a href="#">Ideias</a>
-        <a href="#">Notas</a>
-        <a href="#">Ficheiros</a>
-        <a href="#">Cofre</a>
-      </nav>
-      <button type="button" class="box" id="openPal" aria-label="Abrir paleta de comandos">⌘K</button>
-    </div>
-    <div class="top-end">
-      <button type="button" class="box" aria-label="Notificações">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-      </button>
-      <div class="theme" role="group" aria-label="Tema">
-        <button type="button" id="themeLight" aria-label="Tema claro" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-        <button type="button" id="themeDark" aria-label="Tema escuro" aria-pressed="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
-      </div>
-    </div>
-  </header>
-
-  <div class="center" id="info" aria-live="polite" aria-label="Projecto activo"></div>
-  <div class="cursors" id="cursors" aria-hidden="true"></div>
-  <div class="livebar" id="livebar" hidden aria-label="Online agora por projecto"></div>
-  <div class="toast" id="toast" hidden role="status"></div>
-  <div class="hint lab" id="hint"><kbd>scroll</kbd> ou <kbd>↑</kbd><kbd>↓</kbd> roda &nbsp; <kbd>↵</kbd> abre &nbsp; <kbd>⌘K</kbd> procura</div>
-</div>
-
-<div class="pal" id="pal" hidden>
-  <div class="panel" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
-    <input id="palq" type="text" placeholder="Escreve um comando ou procura" autocomplete="off" aria-label="Procurar" role="combobox" aria-expanded="true" aria-controls="pall">
-    <ul id="pall" role="listbox" aria-label="Resultados"></ul>
-    <div class="pf lab"><span>↑↓ Navegar</span><span>↵ Escolher</span><span>esc Fechar</span></div>
-  </div>
-</div>
-
-<svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"></rect></svg>
-
-<script>
 /* =========================================================
    CONFIGURAÇÃO — edita aqui
    ========================================================= */
 
 /* Dono por omissão (cada projecto pode ter o seu em p.owner). */
-const OWNER = { name: '[O teu nome]', handle: '[@o-teu-github]' };
+const OWNER = { name: (window.AB_OWNER || {}).name || '[O teu nome]', handle: '@' + ((window.AB_OWNER || {}).github || '') };
 
 /* Quando o Django estiver pronto, aponta para a API e devolve um array
    com o mesmo formato de MOCK. Vazio = usa os dados de exemplo. */
@@ -267,6 +43,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const mod = (n, m) => ((n % m) + m) % m;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => /^https?:\/\//i.test(u || '');
+const okImg = (u) => !!u && !/^\s*(javascript|data|vbscript):/i.test(u); /* aceita caminhos relativos como img/x.jpg */
 const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STATUS_COLOR = { 'Activo': 'var(--accent)', 'Pausado': 'var(--amber)', 'Arquivado': 'var(--muted)' };
@@ -468,25 +245,18 @@ function startLive(projects, onChange) {
    DADOS
    ========================================================= */
 async function loadProjects() {
-  if (!API_URL) return MOCK;
+  /* Fonte: projects.js (repo + image) completado pelo GitHub. Sem projectos, mostra os de exemplo. */
   try {
-    const r = await fetch(API_URL, { headers: { Accept: 'application/json' } });
-    if (!r.ok) throw new Error(r.status);
-    const data = await r.json();
-    const list = Array.isArray(data) ? data : data.results;
-    if (!Array.isArray(list) || !list.length) throw new Error('vazio');
-    $('#apimode').textContent = 'LIVE';
-    return list;
-  } catch (e) {
-    console.warn('API indisponível, a usar dados de exemplo:', e);
-    return MOCK;
-  }
+    const list = await ABData.load();
+    if (list.length) { $('#apimode').textContent = 'GITHUB'; return list; }
+  } catch (e) { console.warn('Falha a ler projectos:', e); }
+  return MOCK;
 }
 
 /* =========================================================
    ANEL DE PROJECTOS
    ========================================================= */
-loadProjects().then(init);
+loadProjects().then((list) => { if (window.ABSeo) ABSeo.home(list); init(list); });
 
 function init(PROJECTS) {
   const N = PROJECTS.length;
@@ -504,7 +274,7 @@ function init(PROJECTS) {
     pl.type = 'button'; pl.className = 'item plate';
     pl.setAttribute('aria-label', p.name + ', projecto ' + (i + 1) + ' de ' + N);
     pl.innerHTML = '<span class="art">' +
-      (safeUrl(p.cover) ? '<img alt="" src="' + esc(p.cover) + '">' : '<span style="position:absolute;inset:0;' + coverStyle(p) + '"></span><i class="hatch"></i><b class="gl">' + esc(monogram(p)) + '</b>') +
+      ('<span style="position:absolute;inset:0;' + coverStyle(p) + '"></span><i class="hatch"></i><b class="gl">' + esc(monogram(p)) + '</b>' + (okImg(p.cover) ? '<img alt="" src="' + esc(p.cover) + '" onerror="this.remove()">' : '')) +
       '</span>';
     pl.addEventListener('click', () => { if (i === active) openProject(); else goTo(i); });
     stage.appendChild(pl); plates.push(pl);
@@ -513,7 +283,7 @@ function init(PROJECTS) {
     tl.type = 'button'; tl.className = 'item tile'; tl.tabIndex = -1;
     tl.setAttribute('aria-hidden', 'true');
     tl.style.setProperty('--h1', h1); tl.style.setProperty('--h2', h2);
-    tl.innerHTML = '<span class="face">' + (safeUrl(p.logo) ? '<img alt="" src="' + esc(p.logo) + '">' : '<b class="mg">' + esc(monogram(p)) + '</b>') + '</span>';
+    tl.innerHTML = '<span class="face">' + (okImg(p.logo) ? '<img alt="" src="' + esc(p.logo) + '">' : '<b class="mg">' + esc(monogram(p)) + '</b>') + '</span>';
     tl.addEventListener('click', () => { if (i === active) openProject(); else goTo(i); });
     stage.appendChild(tl); tiles.push(tl);
   });
@@ -597,7 +367,7 @@ function init(PROJECTS) {
     const stack = (p.stack || []).join(' · ');
     const li = liveInfo(p.slug);
     return '<div class="lab">N°' + pad(i + 1) + ' / ' + pad(N) + '</div>' +
-      '<h1 class="title">' + esc(p.name) + '</h1>' +
+      '<h2 class="title">' + esc(p.name) + '</h2>' +
       '<div class="ctags"><span class="tag">Dono/' + esc(owner.name) + '</span><span class="tag">' + esc(p.year || '—') + '</span></div>' +
       '<div class="meta"><span class="sdot" style="background:' + color + '"></span>' + esc(p.status) + (stack ? ' · ' + esc(stack) : '') + '</div>' +
       '<div class="live' + (li.zero ? ' zero' : '') + '">' + esc(li.text) + '</div>' +
@@ -717,11 +487,10 @@ function init(PROJECTS) {
   bar.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) goTo(+b.dataset.i); });
 
   /* ----- Arranque ----- */
+  const want = PROJECTS.findIndex((p) => p.slug === new URLSearchParams(location.search).get('p'));
+  if (want > 0) target = pos = want;
   measure();
   layout();
   requestAnimationFrame(() => { measure(); layout(); });
   startLive(PROJECTS, paintLive);
 }
-</script>
-</body>
-</html>
