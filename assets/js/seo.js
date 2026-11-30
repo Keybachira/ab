@@ -1,156 +1,97 @@
-/* SEO dinâmico: título, descrição, canonical, Open Graph e dados estruturados
-   (JSON-LD) por página e por projecto. Não precisas de editar este ficheiro. */
+/* SEO dinâmico por projecto. A fonte de dados é ABData.load(). */
 (function () {
   const SITE = ((window.AB_SITE || "") + "").replace(/\/?$/, "/");
   const OWNER = window.AB_OWNER || {};
-  const abs = (p) => {
-    try {
-      return new URL(p, SITE || location.href).href;
-    } catch (e) {
-      return p;
-    }
+  const abs = (path) => {
+    try { return new URL(path, SITE || location.href).href; }
+    catch (e) { return path; }
   };
-  const isOk = (u) => !!u && !/^\s*(javascript|data|vbscript):/i.test(u);
+  const isOk = (url) => !!url && !/^\s*(javascript|data|vbscript):/i.test(url);
 
-  function meta(key, val, prop) {
-    const sel = "meta[" + (prop ? "property" : "name") + '="' + key + '"]';
-    let el = document.head.querySelector(sel);
-    if (!el) {
-      el = document.createElement("meta");
-      el.setAttribute(prop ? "property" : "name", key);
-      document.head.appendChild(el);
+  function meta(key, value, property) {
+    const selector = "meta[" + (property ? "property" : "name") + '="' + key + '"]';
+    let element = document.head.querySelector(selector);
+    if (!element) {
+      element = document.createElement("meta");
+      element.setAttribute(property ? "property" : "name", key);
+      document.head.appendChild(element);
     }
-    el.setAttribute("content", val);
+    element.setAttribute("content", value);
   }
   function link(rel, href) {
-    let el = document.head.querySelector('link[rel="' + rel + '"]');
-    if (!el) {
-      el = document.createElement("link");
-      el.rel = rel;
-      document.head.appendChild(el);
-    }
-    el.href = href;
+    let element = document.head.querySelector('link[rel="' + rel + '"]');
+    if (!element) { element = document.createElement("link"); element.rel = rel; document.head.appendChild(element); }
+    element.href = href;
   }
-  function jsonld(id, obj) {
-    let el = document.getElementById(id);
-    if (!el) {
-      el = document.createElement("script");
-      el.type = "application/ld+json";
-      el.id = id;
-      document.head.appendChild(el);
-    }
-    el.textContent = JSON.stringify(obj);
+  function jsonld(id, object) {
+    let element = document.getElementById(id);
+    if (!element) { element = document.createElement("script"); element.type = "application/ld+json"; element.id = id; document.head.appendChild(element); }
+    element.textContent = JSON.stringify(object);
   }
-  function set(o) {
-    document.title = o.title;
-    meta("description", o.desc);
-    link("canonical", o.url);
-    meta("og:title", o.title, 1);
-    meta("og:description", o.desc, 1);
-    meta("og:url", o.url, 1);
-    meta("og:image", o.image, 1);
-    meta("twitter:title", o.title);
-    meta("twitter:description", o.desc);
-    meta("twitter:image", o.image);
+  function set(data) {
+    document.title = data.title;
+    meta("description", data.desc);
+    link("canonical", data.url);
+    meta("og:title", data.title, true);
+    meta("og:description", data.desc, true);
+    meta("og:url", data.url, true);
+    meta("og:image", data.image, true);
+    meta("twitter:title", data.title);
+    meta("twitter:description", data.desc);
+    meta("twitter:image", data.image);
     meta("robots", "index, follow, max-image-preview:large");
   }
-  const projUrl = (p) =>
-    abs("projecto.html?slug=" + encodeURIComponent(p.slug));
+  const projectUrl = (project) => abs("projecto.html?slug=" + encodeURIComponent(project.slug));
 
   window.ABSeo = {
     abs,
-    /* Home: lista acessível de todos os projectos (lida por leitores de ecrã e motores de busca) + ItemList. */
     home(list) {
       const nav = document.createElement("nav");
       nav.className = "sr";
       nav.setAttribute("aria-label", "Todos os projectos");
       const ul = document.createElement("ul");
-      list.forEach((p) => {
-        const li = document.createElement("li"),
-          a = document.createElement("a");
-        a.href = "projecto.html?slug=" + encodeURIComponent(p.slug);
-        a.textContent = p.name + (p.desc ? ": " + p.desc : "");
-        li.appendChild(a);
-        ul.appendChild(li);
+      list.forEach((project) => {
+        const item = document.createElement("li");
+        const anchor = document.createElement("a");
+        anchor.href = "projecto.html?slug=" + encodeURIComponent(project.slug);
+        anchor.textContent = project.name + (project.desc ? ": " + project.desc : "");
+        item.appendChild(anchor);
+        ul.appendChild(item);
       });
       nav.appendChild(ul);
-      const h1 = document.querySelector("h1.sr");
-      if (h1) h1.after(nav);
-      else document.body.prepend(nav);
+      const heading = document.querySelector("h1.sr");
+      if (heading) heading.after(nav); else document.body.prepend(nav);
       jsonld("ld-list", {
         "@context": "https://schema.org",
         "@type": "ItemList",
         name: "Projectos de " + (OWNER.name || ""),
-        itemListElement: list.map((p, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          name: p.name,
-          url: projUrl(p),
-        })),
+        itemListElement: list.map((project, index) => ({ "@type": "ListItem", position: index + 1, name: project.name, url: projectUrl(project) }))
       });
     },
-    /* Detalhe de um projecto. */
-    project(p) {
-      const desc =
-        p.desc ||
-        "Projecto " +
-          p.name +
-          " de " +
-          (OWNER.name || p.owner.name) +
-          (p.stack && p.stack.length
-            ? ", feito com " + p.stack.join(", ")
-            : "") +
-          ".";
-      const image = isOk(p.cover) ? abs(p.cover) : abs("assets/img/og.jpg");
-      const url = projUrl(p);
-      set({
-        title: p.name + " · " + (OWNER.name || "ab") + " | ab",
-        desc: desc.slice(0, 160),
-        url,
-        image,
-      });
-      const repo = (p.links || []).find((l) => /github\.com/i.test(l.url));
+    project(project) {
+      const desc = project.desc || ("Projecto " + project.name + " de " + (OWNER.name || project.owner.name) + (project.stack && project.stack.length ? ", feito com " + project.stack.join(", ") + "." : "."));
+      const image = isOk(project.cover) ? abs(project.cover) : abs("assets/img/og.jpg");
+      const url = projectUrl(project);
+      set({ title: project.name + " · " + (OWNER.name || "ab") + " | ab", desc: desc.slice(0, 160), url, image });
+      const repository = (project.links || []).find((item) => /github\.com/i.test(item.url));
       jsonld("ld-project", {
         "@context": "https://schema.org",
         "@graph": [
-          Object.assign(
-            {
-              "@type": "SoftwareSourceCode",
-              name: p.name,
-              description: desc,
-              url,
-              image,
-              author: {
-                "@type": "Person",
-                name: OWNER.name || p.owner.name,
-                url: OWNER.github
-                  ? "https://github.com/" + OWNER.github
-                  : undefined,
-              },
-            },
-            repo ? { codeRepository: repo.url } : {},
-            p.stack && p.stack[0] ? { programmingLanguage: p.stack[0] } : {},
-            p.pushed ? { dateModified: p.pushed } : {},
-            p.year ? { dateCreated: p.year } : {},
-          ),
-          {
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              {
-                "@type": "ListItem",
-                position: 1,
-                name: "Projectos",
-                item: abs(""),
-              },
-              { "@type": "ListItem", position: 2, name: p.name, item: url },
-            ],
+          Object.assign({
+            "@type": "SoftwareSourceCode",
+            name: project.name,
+            description: desc,
+            url,
+            image,
+            author: { "@type": "Person", name: OWNER.name || project.owner.name, url: OWNER.github ? "https://github.com/" + OWNER.github : undefined }
           },
-        ],
+          repository ? { codeRepository: repository.url } : {},
+          project.stack && project.stack[0] ? { programmingLanguage: project.stack[0] } : {},
+          project.pushed ? { dateModified: project.pushed } : {},
+          project.createdAt ? { dateCreated: project.createdAt } : project.year ? { dateCreated: project.year } : {})
+        ]
       });
     },
-    /* Slug inexistente: não indexar. */
-    noindex() {
-      meta("robots", "noindex, follow");
-    },
+    noindex() { meta("robots", "noindex, follow"); }
   };
 })();

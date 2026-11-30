@@ -1,77 +1,60 @@
 #!/usr/bin/env node
-/* Gera sitemap.xml e robots.txt a partir de projects.js.
-   Uso:  node scripts/sitemap.mjs
-   Também sincroniza o endereço do site (AB_SITE) nas tags canonical e Open Graph. */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const file = (f) => path.join(root, f);
-
+const file = (name) => path.join(root, name);
 const win = {};
 new Function("window", readFileSync(file("projects.js"), "utf8"))(win);
 const site = String(win.AB_SITE || "").replace(/\/?$/, "/");
-if (!/^https?:\/\//.test(site)) {
-  console.error("AB_SITE inválido em projects.js");
-  process.exit(1);
-}
-const projects = win.AB_PROJECTS || [];
+if (!/^https?:\/\//i.test(site)) throw new Error("AB_SITE inválido em projects.js");
+const projects = Array.isArray(win.AB_PROJECTS) ? win.AB_PROJECTS : [];
 
-/* Mesma regra de slug de assets/js/data.js */
-const slug = (repoUrl, i) => {
-  const m = String(repoUrl || "")
-    .trim()
-    .replace(/\.git$/i, "")
-    .replace(/\/+$/, "")
-    .match(/github\.com\/[^/\s?#]+\/([^/\s?#]+)/i);
-  const r = m ? m[1] : String(repoUrl || "");
-  return (
-    r
+function projectSlug(repoUrl) {
+  try {
+    const url = new URL(String(repoUrl || "").trim());
+    if (!/^(www\.)?github\.com$/i.test(url.hostname)) return null;
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts.length < 2) return null;
+    return parts[1].replace(/\.git$/i, "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "projecto-" + (i + 1)
-  );
-};
+      .replace(/^-|-$/g, "") || null;
+  } catch (e) {
+    return null;
+  }
+}
 
+const escapeXml = (value) => String(value).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
 const today = new Date().toISOString().slice(0, 10);
-const urls = [{ loc: site, pri: "1.0", freq: "weekly" }].concat(
-  projects.map((p, i) => ({
-    loc: site + "projecto.html?slug=" + slug(p.repo, i),
-    pri: "0.8",
-    freq: "monthly",
-  })),
-);
-
-const xml =
-  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  urls
-    .map(
-      (u) =>
-        `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${u.freq}</changefreq>\n    <priority>${u.pri}</priority>\n  </url>`,
-    )
-    .join("\n") +
+const locations = new Set([site]);
+for (const [index, project] of projects.entries()) {
+  const slug = projectSlug(project && project.repo);
+  if (!slug) {
+    console.warn(`URL GitHub inválido ignorado no sitemap (posição ${index + 1})`);
+    continue;
+  }
+  locations.add(site + "projecto.html?slug=" + encodeURIComponent(slug));
+}
+const urls = [...locations].map((loc) => ({ loc, priority: loc === site ? "1.0" : "0.8", frequency: loc === site ? "weekly" : "monthly" }));
+const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  urls.map((u) => `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${u.frequency}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`).join("\n") +
   "\n</urlset>\n";
 writeFileSync(file("sitemap.xml"), xml);
-writeFileSync(
-  file("robots.txt"),
-  `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`,
-);
+writeFileSync(file("robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
 
-/* Sincroniza o endereço nas páginas estáticas, se tiver mudado. */
-const idx = readFileSync(file("index.html"), "utf8");
-const old = (idx.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
-if (old && old !== site) {
-  for (const f of ["index.html", "404.html"]) {
-    if (!existsSync(file(f))) continue;
-    writeFileSync(file(f), readFileSync(file(f), "utf8").split(old).join(site));
+const index = readFileSync(file("index.html"), "utf8");
+const oldSite = (index.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
+if (oldSite && oldSite !== site) {
+  for (const name of ["index.html", "404.html", "projecto.html"]) {
+    if (existsSync(file(name))) {
+      writeFileSync(file(name), readFileSync(file(name), "utf8").split(oldSite).join(site));
+    }
   }
-  const pj = readFileSync(file("projecto.html"), "utf8");
-  writeFileSync(file("projecto.html"), pj.split(old).join(site));
-  console.log("Endereço actualizado:", old, "→", site);
+  console.log("Endereço actualizado:", oldSite, "→", site);
 }
-console.log(
-  `sitemap.xml: ${urls.length} páginas · robots.txt actualizado (${site})`,
-);
+console.log(`sitemap.xml: ${urls.length} páginas · robots.txt actualizado (${site})`);
