@@ -1,21 +1,131 @@
-html,body{height:auto;overflow:auto}
-.top{position:absolute}
-.detail{position:relative;max-width:1240px;margin:0 auto;padding:110px 24px 80px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;align-items:start}
-.dcover{position:relative;aspect-ratio:16/10;--px:0;--py:0;position:sticky;top:96px}
-.dcover .art{transform:perspective(1200px) rotateY(-4deg)}
-.dinfo{display:flex;flex-direction:column;gap:18px;animation:rise .48s cubic-bezier(.2,.8,.2,1) both}
-.dinfo .title{font-size:clamp(40px,5.4vw,76px);line-height:.98;max-width:none}
-.dinfo p{margin:0;font-size:17px;line-height:26px}
-.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.facts div{background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:4px}
-.facts b{font-size:17px;font-weight:600}
-.langs{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--surface)}
-.langs i{display:block;height:100%}
-.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:10px}
-.leg span{display:inline-flex;align-items:center;gap:6px}
-.view.big{height:44px;padding:0 18px;font-size:15px;border-radius:8px}
-.view.pri{background:var(--accent);color:var(--ink)}
-.view.pri:hover{background:var(--accent);filter:brightness(1.08)}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (max-width:900px){.detail{grid-template-columns:1fr;gap:32px;padding-top:96px}.dcover{position:relative;top:0}}
+html,
+body {
+    height: auto;
+    overflow: auto;
+}
+.top {
+    position: absolute;
+}
+.detail {
+    position: relative;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 110px 24px 80px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+}
+.dcover {
+    position: relative;
+    aspect-ratio: 16/10;
+    --px: 0;
+    --py: 0;
+    position: sticky;
+    top: 96px;
+}
+.dcover .art {
+    transform: perspective(1200px) rotateY(-4deg);
+}
+.dinfo {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    animation: rise 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.dinfo .title {
+    font-size: clamp(40px, 5.4vw, 76px);
+    line-height: 0.98;
+    max-width: none;
+}
+.dinfo p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 26px;
+}
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.facts div {
+    background: var(--surface);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.facts b {
+    font-size: 17px;
+    font-weight: 600;
+}
+.langs {
+    display: flex;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface);
+}
+.langs i {
+    display: block;
+    height: 100%;
+}
+.leg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+}
+.leg span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.view.big {
+    height: 44px;
+    padding: 0 18px;
+    font-size: 15px;
+    border-radius: 8px;
+}
+.view.pri {
+    background: var(--accent);
+    color: var(--ink);
+}
+.view.pri:hover {
+    background: var(--accent);
+    filter: brightness(1.08);
+}
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@media (max-width: 900px) {
+    .detail {
+        grid-template-columns: 1fr;
+        gap: 32px;
+        padding-top: 96px;
+    }
+    .dcover {
+        position: relative;
+        top: 0;
+    }
+}
