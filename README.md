@@ -169,4 +169,4 @@ A API pública do GitHub permite **60 pedidos por hora por IP**. Cada projecto g
 
 ## ✦ Licença
 
-[MIT](LICENSE) © 2026 Keybachira
+[MIT](LICENSE) © 2026 Keybachira / Aquiles_bachira
